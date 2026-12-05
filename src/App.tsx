@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import {
+  FunctionsHttpError,
+} from '@supabase/supabase-js'
+import type {
+  Session,
+} from '@supabase/supabase-js'
+
 import {
   AlignmentType,
   Document,
@@ -15,13 +21,27 @@ import {
 import { supabase } from './supabase'
 import './App.css'
 
-const DRAFT_KEY = 'soan-giang-ban-nhap-v4'
+const DRAFT_KEY =
+  'soan-giang-ban-nhap-v5'
 
 type ActivityData = {
   mucTieu: string
   noiDung: string
   sanPham: string
   toChuc: string
+}
+
+type GeneratedLessonPlan = {
+  nangLuc: string
+  phamChat: string
+  thietBi: string
+
+  khoiDongData: ActivityData
+  hinhThanhKienThucData: ActivityData
+  luyenTapData: ActivityData
+  vanDungData: ActivityData
+
+  danhGia: string
 }
 
 type GiaoAn = {
@@ -81,6 +101,7 @@ function ActivityEditor({
       <h4>{title}</h4>
 
       <label>Mục tiêu</label>
+
       <textarea
         className="lesson-editor"
         rows={3}
@@ -94,6 +115,7 @@ function ActivityEditor({
       />
 
       <label>Nội dung</label>
+
       <textarea
         className="lesson-editor"
         rows={4}
@@ -107,6 +129,7 @@ function ActivityEditor({
       />
 
       <label>Sản phẩm</label>
+
       <textarea
         className="lesson-editor"
         rows={3}
@@ -120,6 +143,7 @@ function ActivityEditor({
       />
 
       <label>Tổ chức thực hiện</label>
+
       <textarea
         className="lesson-editor"
         rows={8}
@@ -137,80 +161,178 @@ function ActivityEditor({
 
 function App() {
   // =====================================================
-  // TÀI KHOẢN
+  // TÀI KHOẢN SUPABASE
   // =====================================================
 
-  const [session, setSession] = useState<Session | null>(null)
-  const [dangKhoiDong, setDangKhoiDong] = useState(true)
+  const [session, setSession] =
+    useState<Session | null>(null)
 
-  const [email, setEmail] = useState('')
-  const [matKhau, setMatKhau] = useState('')
-  const [dangXuLyAuth, setDangXuLyAuth] = useState(false)
+  const [dangKhoiDong, setDangKhoiDong] =
+    useState(true)
 
-  // =====================================================
-  // THÔNG TIN GIÁO ÁN
-  // =====================================================
+  const [email, setEmail] =
+    useState('')
 
-  const [truong, setTruong] = useState('')
-  const [toChuyenMon, setToChuyenMon] = useState('')
-  const [giaoVien, setGiaoVien] = useState('')
+  const [matKhau, setMatKhau] =
+    useState('')
 
-  const [monHoc, setMonHoc] = useState('Công nghệ')
-  const [khoiLop, setKhoiLop] = useState('Lớp 6')
-  const [tenBai, setTenBai] = useState('')
-  const [soTiet, setSoTiet] = useState(1)
-  const [yeuCau, setYeuCau] = useState('')
-
-  const [nangLucSo, setNangLucSo] = useState(false)
-  const [giaoDucAI, setGiaoDucAI] = useState(false)
-  const [hoatDongNhom, setHoatDongNhom] = useState(false)
-  const [phieuHocTap, setPhieuHocTap] = useState(false)
-
-  const [nangLuc, setNangLuc] = useState('')
-  const [phamChat, setPhamChat] = useState('')
-  const [thietBi, setThietBi] = useState('')
-  const [danhGia, setDanhGia] = useState('')
-
-  const [khoiDongData, setKhoiDongData] =
-    useState<ActivityData>(emptyActivity())
-
-  const [hinhThanhKienThucData, setHinhThanhKienThucData] =
-    useState<ActivityData>(emptyActivity())
-
-  const [luyenTapData, setLuyenTapData] =
-    useState<ActivityData>(emptyActivity())
-
-  const [vanDungData, setVanDungData] =
-    useState<ActivityData>(emptyActivity())
-
-  const [daTao, setDaTao] = useState(false)
-  const [coBanNhap, setCoBanNhap] = useState(false)
-
-  const [currentId, setCurrentId] =
-    useState<string | null>(null)
-
-  const [danhSachGiaoAn, setDanhSachGiaoAn] =
-    useState<GiaoAn[]>([])
-
-  const [dangTaiThuVien, setDangTaiThuVien] =
+  const [dangXuLyAuth, setDangXuLyAuth] =
     useState(false)
 
   // =====================================================
-  // KHỞI TẠO SUPABASE AUTH
+  // THÔNG TIN GIÁO VIÊN
+  // =====================================================
+
+  const [truong, setTruong] =
+    useState('')
+
+  const [toChuyenMon, setToChuyenMon] =
+    useState('')
+
+  const [giaoVien, setGiaoVien] =
+    useState('')
+
+  // =====================================================
+  // THÔNG TIN BÀI HỌC
+  // =====================================================
+
+  const [monHoc, setMonHoc] =
+    useState('Công nghệ')
+
+  const [khoiLop, setKhoiLop] =
+    useState('Lớp 6')
+
+  const [tenBai, setTenBai] =
+    useState('')
+
+  const [soTiet, setSoTiet] =
+    useState(1)
+
+  const [yeuCau, setYeuCau] =
+    useState('')
+
+  // =====================================================
+  // TÙY CHỌN
+  // =====================================================
+
+  const [nangLucSo, setNangLucSo] =
+    useState(false)
+
+  const [giaoDucAI, setGiaoDucAI] =
+    useState(false)
+
+  const [
+    hoatDongNhom,
+    setHoatDongNhom,
+  ] = useState(false)
+
+  const [
+    phieuHocTap,
+    setPhieuHocTap,
+  ] = useState(false)
+
+  // =====================================================
+  // NỘI DUNG GIÁO ÁN
+  // =====================================================
+
+  const [nangLuc, setNangLuc] =
+    useState('')
+
+  const [phamChat, setPhamChat] =
+    useState('')
+
+  const [thietBi, setThietBi] =
+    useState('')
+
+  const [danhGia, setDanhGia] =
+    useState('')
+
+  const [
+    khoiDongData,
+    setKhoiDongData,
+  ] = useState<ActivityData>(
+    emptyActivity()
+  )
+
+  const [
+    hinhThanhKienThucData,
+    setHinhThanhKienThucData,
+  ] = useState<ActivityData>(
+    emptyActivity()
+  )
+
+  const [
+    luyenTapData,
+    setLuyenTapData,
+  ] = useState<ActivityData>(
+    emptyActivity()
+  )
+
+  const [
+    vanDungData,
+    setVanDungData,
+  ] = useState<ActivityData>(
+    emptyActivity()
+  )
+
+  // =====================================================
+  // TRẠNG THÁI
+  // =====================================================
+
+  const [daTao, setDaTao] =
+    useState(false)
+
+  const [
+    dangTaoAI,
+    setDangTaoAI,
+  ] = useState(false)
+
+  const [
+    coBanNhap,
+    setCoBanNhap,
+  ] = useState(false)
+
+  const [
+    currentId,
+    setCurrentId,
+  ] = useState<string | null>(
+    null
+  )
+
+  const [
+    danhSachGiaoAn,
+    setDanhSachGiaoAn,
+  ] = useState<GiaoAn[]>([])
+
+  const [
+    dangTaiThuVien,
+    setDangTaiThuVien,
+  ] = useState(false)
+
+  // =====================================================
+  // AUTH
   // =====================================================
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setDangKhoiDong(false)
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setSession(data.session)
+        setDangKhoiDong(false)
+      })
 
     const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession)
-      setDangKhoiDong(false)
-    })
+      data: {
+        subscription,
+      },
+    } =
+      supabase.auth
+        .onAuthStateChange(
+          (_event, newSession) => {
+            setSession(newSession)
+            setDangKhoiDong(false)
+          }
+        )
 
     return () => {
       subscription.unsubscribe()
@@ -218,7 +340,13 @@ function App() {
   }, [])
 
   useEffect(() => {
-    setCoBanNhap(Boolean(localStorage.getItem(DRAFT_KEY)))
+    setCoBanNhap(
+      Boolean(
+        localStorage.getItem(
+          DRAFT_KEY
+        )
+      )
+    )
   }, [])
 
   useEffect(() => {
@@ -230,63 +358,99 @@ function App() {
   }, [session?.user.id])
 
   // =====================================================
-  // ĐĂNG KÝ / ĐĂNG NHẬP
+  // ĐĂNG KÝ
   // =====================================================
 
   async function dangKy() {
-    if (!email.trim() || !matKhau) {
-      alert('Vui lòng nhập email và mật khẩu.')
+    if (
+      !email.trim() ||
+      !matKhau
+    ) {
+      alert(
+        'Vui lòng nhập email và mật khẩu.'
+      )
       return
     }
 
     if (matKhau.length < 6) {
-      alert('Mật khẩu phải có ít nhất 6 ký tự.')
+      alert(
+        'Mật khẩu phải có ít nhất 6 ký tự.'
+      )
       return
     }
 
     setDangXuLyAuth(true)
 
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password: matKhau,
-    })
+    const {
+      data,
+      error,
+    } =
+      await supabase.auth
+        .signUp({
+          email:
+            email.trim(),
+
+          password:
+            matKhau,
+        })
 
     setDangXuLyAuth(false)
 
     if (error) {
-      alert('Đăng ký không thành công: ' + error.message)
+      alert(
+        'Đăng ký không thành công: ' +
+          error.message
+      )
       return
     }
 
     setMatKhau('')
 
     if (data.session) {
-      alert('Đăng ký thành công.')
+      alert(
+        'Đăng ký thành công.'
+      )
     } else {
       alert(
-        'Đăng ký thành công. Hãy kiểm tra email và bấm liên kết xác nhận tài khoản.'
+        'Đăng ký thành công. Hãy kiểm tra email để xác nhận tài khoản.'
       )
     }
   }
 
+  // =====================================================
+  // ĐĂNG NHẬP
+  // =====================================================
+
   async function dangNhap() {
-    if (!email.trim() || !matKhau) {
-      alert('Vui lòng nhập email và mật khẩu.')
+    if (
+      !email.trim() ||
+      !matKhau
+    ) {
+      alert(
+        'Vui lòng nhập email và mật khẩu.'
+      )
       return
     }
 
     setDangXuLyAuth(true)
 
     const { error } =
-      await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password: matKhau,
-      })
+      await supabase.auth
+        .signInWithPassword({
+          email:
+            email.trim(),
+
+          password:
+            matKhau,
+        })
 
     setDangXuLyAuth(false)
 
     if (error) {
-      alert('Đăng nhập không thành công: ' + error.message)
+      alert(
+        'Đăng nhập không thành công: ' +
+          error.message
+      )
       return
     }
 
@@ -294,161 +458,211 @@ function App() {
   }
 
   async function dangXuat() {
-    await supabase.auth.signOut()
+    await supabase.auth
+      .signOut()
+
     resetForm()
   }
 
   // =====================================================
-  // GIÁO ÁN MẶC ĐỊNH
+  // TẠO GIÁO ÁN BẰNG GEMINI AI
   // =====================================================
 
-  function taoKhoiDong(): ActivityData {
-    return {
-      mucTieu:
-        'Tạo hứng thú học tập, huy động kiến thức và kinh nghiệm đã có của học sinh.',
-
-      noiDung:
-        'Giáo viên tổ chức tình huống hoặc câu hỏi gắn với nội dung bài học.',
-
-      sanPham:
-        'Câu trả lời, dự đoán hoặc ý kiến ban đầu của học sinh.',
-
-      toChuc:
-        'Bước 1. Chuyển giao nhiệm vụ: Giáo viên nêu tình huống hoặc câu hỏi.\n' +
-        'Bước 2. Thực hiện nhiệm vụ: Học sinh suy nghĩ và thực hiện nhiệm vụ.\n' +
-        'Bước 3. Báo cáo, thảo luận: Học sinh trình bày và trao đổi kết quả.\n' +
-        'Bước 4. Kết luận, nhận định: Giáo viên nhận xét và dẫn dắt vào bài học.',
+  async function taoGiaoAnBangAI() {
+    if (!session) {
+      alert(
+        'Bạn cần đăng nhập trước khi sử dụng AI.'
+      )
+      return
     }
-  }
 
-  function taoHinhThanhKienThuc(): ActivityData {
-    return {
-      mucTieu:
-        'Hình thành kiến thức và kĩ năng mới theo yêu cầu cần đạt.',
-
-      noiDung:
-        'Học sinh nghiên cứu sách giáo khoa, học liệu và thực hiện nhiệm vụ học tập.',
-
-      sanPham: phieuHocTap
-        ? 'Phiếu học tập và kết quả thực hiện nhiệm vụ.'
-        : 'Câu trả lời và kết quả thực hiện nhiệm vụ.',
-
-      toChuc:
-        'Bước 1. Chuyển giao nhiệm vụ: Giáo viên giao nhiệm vụ và cung cấp học liệu.\n' +
-        `Bước 2. Thực hiện nhiệm vụ: Học sinh ${
-          hoatDongNhom
-            ? 'làm việc theo nhóm'
-            : 'làm việc cá nhân hoặc trao đổi với bạn'
-        } để hoàn thành nhiệm vụ.\n` +
-        'Bước 3. Báo cáo, thảo luận: Học sinh trình bày kết quả và trao đổi.\n' +
-        'Bước 4. Kết luận, nhận định: Giáo viên chuẩn hóa và chốt kiến thức.',
-    }
-  }
-
-  function taoLuyenTap(): ActivityData {
-    return {
-      mucTieu:
-        'Củng cố kiến thức và rèn luyện kĩ năng của bài học.',
-
-      noiDung:
-        'Học sinh thực hiện câu hỏi hoặc bài tập luyện tập.',
-
-      sanPham:
-        'Câu trả lời, bài làm hoặc sản phẩm luyện tập.',
-
-      toChuc:
-        'Bước 1. Chuyển giao nhiệm vụ: Giáo viên giao bài tập.\n' +
-        'Bước 2. Thực hiện nhiệm vụ: Học sinh hoàn thành bài tập.\n' +
-        'Bước 3. Báo cáo, thảo luận: Học sinh trình bày kết quả.\n' +
-        'Bước 4. Kết luận, nhận định: Giáo viên nhận xét và sửa sai.',
-    }
-  }
-
-  function taoVanDung(): ActivityData {
-    return {
-      mucTieu:
-        'Vận dụng kiến thức và kĩ năng đã học vào tình huống thực tiễn.',
-
-      noiDung:
-        'Học sinh thực hiện một nhiệm vụ vận dụng gắn với thực tế.',
-
-      sanPham:
-        'Phương án giải quyết, câu trả lời hoặc sản phẩm vận dụng.',
-
-      toChuc:
-        'Bước 1. Chuyển giao nhiệm vụ: Giáo viên nêu tình huống vận dụng.\n' +
-        'Bước 2. Thực hiện nhiệm vụ: Học sinh đề xuất hoặc thực hiện phương án giải quyết.\n' +
-        'Bước 3. Báo cáo, thảo luận: Học sinh chia sẻ kết quả.\n' +
-        'Bước 4. Kết luận, nhận định: Giáo viên nhận xét và mở rộng.',
-    }
-  }
-
-  // =====================================================
-  // TẠO GIÁO ÁN
-  // =====================================================
-
-  function taoGiaoAn() {
     if (!tenBai.trim()) {
-      alert('Vui lòng nhập tên bài học.')
+      alert(
+        'Vui lòng nhập tên bài học.'
+      )
       return
     }
 
     if (!yeuCau.trim()) {
-      alert('Vui lòng nhập yêu cầu cần đạt.')
+      alert(
+        'Vui lòng nhập yêu cầu cần đạt.'
+      )
       return
     }
 
-    let noiDungNangLuc =
-      'Tự chủ và tự học; giao tiếp và hợp tác; giải quyết vấn đề thông qua các nhiệm vụ học tập.'
-
-    if (nangLucSo) {
-      noiDungNangLuc +=
-        '\nSử dụng công cụ, thiết bị và học liệu số phù hợp.'
+    if (
+      !soTiet ||
+      soTiet < 1
+    ) {
+      alert(
+        'Số tiết phải từ 1 trở lên.'
+      )
+      return
     }
 
-    if (giaoDucAI) {
-      noiDungNangLuc +=
-        '\nSử dụng AI phù hợp, có trách nhiệm và biết kiểm tra kết quả do AI hỗ trợ.'
+    setDangTaoAI(true)
+
+    try {
+      const {
+        data,
+        error,
+      } =
+        await supabase
+          .functions
+          .invoke(
+            'generate-lesson-plan',
+            {
+              body: {
+                monHoc,
+                khoiLop,
+                tenBai,
+                soTiet,
+                yeuCau,
+
+                nangLucSo,
+                giaoDucAI,
+                hoatDongNhom,
+                phieuHocTap,
+              },
+            }
+          )
+
+      if (error) {
+        let message =
+          error.message
+
+        if (
+          error instanceof
+          FunctionsHttpError
+        ) {
+          try {
+            const errorBody =
+              await error
+                .context
+                .json()
+
+            if (
+              errorBody?.detail
+            ) {
+              message =
+                `${
+                  errorBody.error ??
+                  'Lỗi Gemini'
+                }: ` +
+                errorBody.detail
+            } else if (
+              errorBody?.error
+            ) {
+              message =
+                errorBody.error
+            } else if (
+              errorBody?.message
+            ) {
+              message =
+                errorBody.message
+            }
+          } catch {
+            // Giữ message mặc định
+          }
+        }
+
+        alert(
+          'AI chưa tạo được giáo án.\n\n' +
+            message
+        )
+
+        return
+      }
+
+      if (
+        !data ||
+        data.success !== true ||
+        !data.lessonPlan
+      ) {
+        alert(
+          'AI chưa trả về giáo án hợp lệ.'
+        )
+
+        return
+      }
+
+      const plan =
+        data.lessonPlan as
+          GeneratedLessonPlan
+
+      setNangLuc(
+        plan.nangLuc ?? ''
+      )
+
+      setPhamChat(
+        plan.phamChat ?? ''
+      )
+
+      setThietBi(
+        plan.thietBi ?? ''
+      )
+
+      setKhoiDongData(
+        plan.khoiDongData ??
+          emptyActivity()
+      )
+
+      setHinhThanhKienThucData(
+        plan
+          .hinhThanhKienThucData ??
+          emptyActivity()
+      )
+
+      setLuyenTapData(
+        plan.luyenTapData ??
+          emptyActivity()
+      )
+
+      setVanDungData(
+        plan.vanDungData ??
+          emptyActivity()
+      )
+
+      setDanhGia(
+        plan.danhGia ?? ''
+      )
+
+      setDaTao(true)
+
+      setTimeout(() => {
+        document
+          .getElementById(
+            'giao-an'
+          )
+          ?.scrollIntoView({
+            behavior:
+              'smooth',
+          })
+      }, 100)
+    } catch (error) {
+      console.error(error)
+
+      alert(
+        'Có lỗi khi kết nối AI.'
+      )
+    } finally {
+      setDangTaoAI(false)
     }
-
-    setNangLuc(noiDungNangLuc)
-
-    setPhamChat(
-      'Chăm chỉ, trách nhiệm, chủ động và hợp tác trong quá trình học tập.'
-    )
-
-    setThietBi(
-      phieuHocTap
-        ? 'Máy tính, máy chiếu, sách giáo khoa, học liệu và phiếu học tập.'
-        : 'Máy tính, máy chiếu, sách giáo khoa và học liệu phù hợp.'
-    )
-
-    setKhoiDongData(taoKhoiDong())
-    setHinhThanhKienThucData(taoHinhThanhKienThuc())
-    setLuyenTapData(taoLuyenTap())
-    setVanDungData(taoVanDung())
-
-    setDanhGia(
-      'Đánh giá thường xuyên thông qua quan sát, câu trả lời, sản phẩm học tập và mức độ đáp ứng yêu cầu cần đạt.'
-    )
-
-    setDaTao(true)
-
-    setTimeout(() => {
-      document
-        .getElementById('giao-an')
-        ?.scrollIntoView({ behavior: 'smooth' })
-    }, 100)
   }
 
   // =====================================================
-  // TẠO OBJECT GIÁO ÁN
+  // DỮ LIỆU GIÁO ÁN
   // =====================================================
 
-  function layDuLieu(id = ''): GiaoAn {
+  function layDuLieu(
+    id = ''
+  ): GiaoAn {
     return {
       id,
-      updatedAt: new Date().toISOString(),
+
+      updatedAt:
+        new Date()
+          .toISOString(),
 
       truong,
       toChuyenMon,
@@ -479,43 +693,112 @@ function App() {
     }
   }
 
-  function napDuLieu(data: GiaoAn) {
-    setCurrentId(data.id)
-
-    setTruong(data.truong ?? '')
-    setToChuyenMon(data.toChuyenMon ?? '')
-    setGiaoVien(data.giaoVien ?? '')
-
-    setMonHoc(data.monHoc ?? 'Công nghệ')
-    setKhoiLop(data.khoiLop ?? 'Lớp 6')
-    setTenBai(data.tenBai ?? '')
-    setSoTiet(data.soTiet ?? 1)
-    setYeuCau(data.yeuCau ?? '')
-
-    setNangLucSo(data.nangLucSo ?? false)
-    setGiaoDucAI(data.giaoDucAI ?? false)
-    setHoatDongNhom(data.hoatDongNhom ?? false)
-    setPhieuHocTap(data.phieuHocTap ?? false)
-
-    setNangLuc(data.nangLuc ?? '')
-    setPhamChat(data.phamChat ?? '')
-    setThietBi(data.thietBi ?? '')
-
-    setKhoiDongData(data.khoiDongData ?? emptyActivity())
-
-    setHinhThanhKienThucData(
-      data.hinhThanhKienThucData ?? emptyActivity()
+  function napDuLieu(
+    data: GiaoAn
+  ) {
+    setCurrentId(
+      data.id || null
     )
 
-    setLuyenTapData(data.luyenTapData ?? emptyActivity())
-    setVanDungData(data.vanDungData ?? emptyActivity())
+    setTruong(
+      data.truong ?? ''
+    )
 
-    setDanhGia(data.danhGia ?? '')
-    setDaTao(data.daTao ?? false)
+    setToChuyenMon(
+      data.toChuyenMon ?? ''
+    )
+
+    setGiaoVien(
+      data.giaoVien ?? ''
+    )
+
+    setMonHoc(
+      data.monHoc ??
+        'Công nghệ'
+    )
+
+    setKhoiLop(
+      data.khoiLop ??
+        'Lớp 6'
+    )
+
+    setTenBai(
+      data.tenBai ?? ''
+    )
+
+    setSoTiet(
+      data.soTiet ?? 1
+    )
+
+    setYeuCau(
+      data.yeuCau ?? ''
+    )
+
+    setNangLucSo(
+      data.nangLucSo ??
+        false
+    )
+
+    setGiaoDucAI(
+      data.giaoDucAI ??
+        false
+    )
+
+    setHoatDongNhom(
+      data.hoatDongNhom ??
+        false
+    )
+
+    setPhieuHocTap(
+      data.phieuHocTap ??
+        false
+    )
+
+    setNangLuc(
+      data.nangLuc ?? ''
+    )
+
+    setPhamChat(
+      data.phamChat ?? ''
+    )
+
+    setThietBi(
+      data.thietBi ?? ''
+    )
+
+    setKhoiDongData(
+      data.khoiDongData ??
+        emptyActivity()
+    )
+
+    setHinhThanhKienThucData(
+      data
+        .hinhThanhKienThucData ??
+        emptyActivity()
+    )
+
+    setLuyenTapData(
+      data.luyenTapData ??
+        emptyActivity()
+    )
+
+    setVanDungData(
+      data.vanDungData ??
+        emptyActivity()
+    )
+
+    setDanhGia(
+      data.danhGia ?? ''
+    )
+
+    setDaTao(
+      data.daTao ??
+        false
+    )
   }
 
   // =====================================================
-  // SUPABASE - TẢI THƯ VIỆN
+  // TẢI THƯ VIỆN SUPABASE
   // =====================================================
 
   async function taiThuVien() {
@@ -523,141 +806,248 @@ function App() {
 
     setDangTaiThuVien(true)
 
-    const { data, error } = await supabase
-      .from('lesson_plans')
-      .select('id, updated_at, lesson_data')
-      .order('updated_at', { ascending: false })
+    const {
+      data,
+      error,
+    } =
+      await supabase
+        .from(
+          'lesson_plans'
+        )
+        .select(
+          'id, updated_at, lesson_data'
+        )
+        .order(
+          'updated_at',
+          {
+            ascending:
+              false,
+          }
+        )
 
     setDangTaiThuVien(false)
 
     if (error) {
-      console.error(error)
-
       alert(
-        'Không tải được thư viện giáo án: ' +
+        'Không tải được thư viện: ' +
           error.message
       )
+
       return
     }
 
-    const list: GiaoAn[] = (data ?? []).map((row) => {
-      const lesson = row.lesson_data as GiaoAn
+    const list: GiaoAn[] =
+      (data ?? []).map(
+        (row) => {
+          const lesson =
+            row.lesson_data as
+              GiaoAn
 
-      return {
-        ...lesson,
-        id: row.id,
-        updatedAt: row.updated_at,
-      }
-    })
+          return {
+            ...lesson,
 
-    setDanhSachGiaoAn(list)
+            id:
+              row.id,
+
+            updatedAt:
+              row.updated_at,
+          }
+        }
+      )
+
+    setDanhSachGiaoAn(
+      list
+    )
   }
 
   // =====================================================
-  // SUPABASE - LƯU/CẬP NHẬT
+  // LƯU/CẬP NHẬT CLOUD
   // =====================================================
 
   async function luuLenMay() {
     if (!session) {
-      alert('Bạn chưa đăng nhập.')
+      alert(
+        'Bạn chưa đăng nhập.'
+      )
       return
     }
 
     if (!tenBai.trim()) {
-      alert('Vui lòng nhập tên bài học.')
+      alert(
+        'Vui lòng nhập tên bài học.'
+      )
       return
     }
 
     if (!yeuCau.trim()) {
-      alert('Vui lòng nhập yêu cầu cần đạt.')
+      alert(
+        'Vui lòng nhập yêu cầu cần đạt.'
+      )
       return
     }
 
-    const now = new Date().toISOString()
+    const now =
+      new Date()
+        .toISOString()
 
     if (currentId) {
-      const lesson = layDuLieu(currentId)
+      const lesson =
+        layDuLieu(
+          currentId
+        )
 
-      const { error } = await supabase
-        .from('lesson_plans')
-        .update({
-          title: tenBai,
-          subject: monHoc,
-          grade: khoiLop,
-          lesson_count: soTiet,
-          lesson_data: lesson,
-          updated_at: now,
-        })
-        .eq('id', currentId)
+      lesson.updatedAt =
+        now
+
+      const {
+        error,
+      } =
+        await supabase
+          .from(
+            'lesson_plans'
+          )
+          .update({
+            title:
+              tenBai,
+
+            subject:
+              monHoc,
+
+            grade:
+              khoiLop,
+
+            lesson_count:
+              soTiet,
+
+            lesson_data:
+              lesson,
+
+            updated_at:
+              now,
+          })
+          .eq(
+            'id',
+            currentId
+          )
 
       if (error) {
         alert(
           'Không cập nhật được giáo án: ' +
             error.message
         )
+
         return
       }
 
-      alert('Đã cập nhật giáo án trên Supabase.')
+      alert(
+        'Đã cập nhật giáo án trên mây.'
+      )
     } else {
-      const lesson = layDuLieu()
+      const lesson =
+        layDuLieu()
 
-      const { data, error } = await supabase
-        .from('lesson_plans')
-        .insert({
-          user_id: session.user.id,
-          title: tenBai,
-          subject: monHoc,
-          grade: khoiLop,
-          lesson_count: soTiet,
-          lesson_data: lesson,
-          updated_at: now,
-        })
-        .select('id')
-        .single()
+      lesson.updatedAt =
+        now
+
+      const {
+        data,
+        error,
+      } =
+        await supabase
+          .from(
+            'lesson_plans'
+          )
+          .insert({
+            user_id:
+              session.user.id,
+
+            title:
+              tenBai,
+
+            subject:
+              monHoc,
+
+            grade:
+              khoiLop,
+
+            lesson_count:
+              soTiet,
+
+            lesson_data:
+              lesson,
+
+            updated_at:
+              now,
+          })
+          .select(
+            'id'
+          )
+          .single()
 
       if (error) {
         alert(
           'Không lưu được giáo án: ' +
             error.message
         )
+
         return
       }
 
-      setCurrentId(data.id)
+      setCurrentId(
+        data.id
+      )
 
-      alert('Đã lưu giáo án lên Supabase.')
+      alert(
+        'Đã lưu giáo án lên Supabase.'
+      )
     }
 
     await taiThuVien()
   }
 
-  async function xoaGiaoAn(id: string) {
-    const lesson =
-      danhSachGiaoAn.find((item) => item.id === id)
+  // =====================================================
+  // XÓA GIÁO ÁN
+  // =====================================================
 
-    const dongY = window.confirm(
-      `Bạn có chắc muốn xóa "${
-        lesson?.tenBai ?? 'giáo án này'
-      }"?`
-    )
+  async function xoaGiaoAn(
+    id: string
+  ) {
+    const lesson =
+      danhSachGiaoAn.find(
+        (item) =>
+          item.id === id
+      )
+
+    const dongY =
+      window.confirm(
+        `Bạn có chắc muốn xóa "${
+          lesson?.tenBai ??
+          'giáo án này'
+        }"?`
+      )
 
     if (!dongY) return
 
-    const { error } = await supabase
-      .from('lesson_plans')
-      .delete()
-      .eq('id', id)
+    const { error } =
+      await supabase
+        .from(
+          'lesson_plans'
+        )
+        .delete()
+        .eq('id', id)
 
     if (error) {
       alert(
         'Không xóa được giáo án: ' +
           error.message
       )
+
       return
     }
 
-    if (currentId === id) {
+    if (
+      currentId === id
+    ) {
       resetForm()
     }
 
@@ -665,51 +1055,76 @@ function App() {
   }
 
   // =====================================================
-  // BẢN NHÁP TRÊN MÁY
+  // BẢN NHÁP LOCAL
   // =====================================================
 
   function luuBanNhap() {
     localStorage.setItem(
       DRAFT_KEY,
-      JSON.stringify(layDuLieu(currentId ?? ''))
+      JSON.stringify(
+        layDuLieu(
+          currentId ?? ''
+        )
+      )
     )
 
     setCoBanNhap(true)
 
-    alert('Đã lưu bản nháp trên máy.')
+    alert(
+      'Đã lưu bản nháp trên máy.'
+    )
   }
 
   function moBanNhap() {
-    const raw = localStorage.getItem(DRAFT_KEY)
+    const raw =
+      localStorage.getItem(
+        DRAFT_KEY
+      )
 
     if (!raw) {
-      alert('Chưa có bản nháp.')
+      alert(
+        'Chưa có bản nháp.'
+      )
       return
     }
 
     try {
-      napDuLieu(JSON.parse(raw) as GiaoAn)
-      alert('Đã mở bản nháp.')
+      napDuLieu(
+        JSON.parse(raw)
+      )
+
+      alert(
+        'Đã mở bản nháp.'
+      )
     } catch {
-      alert('Không đọc được bản nháp.')
+      alert(
+        'Không đọc được bản nháp.'
+      )
     }
   }
 
   function xoaBanNhap() {
-    const dongY = window.confirm(
-      'Bạn có chắc muốn xóa bản nháp trên máy?'
+    if (
+      !window.confirm(
+        'Bạn có chắc muốn xóa bản nháp trên máy?'
+      )
+    ) {
+      return
+    }
+
+    localStorage.removeItem(
+      DRAFT_KEY
     )
 
-    if (!dongY) return
-
-    localStorage.removeItem(DRAFT_KEY)
     setCoBanNhap(false)
 
-    alert('Đã xóa bản nháp.')
+    alert(
+      'Đã xóa bản nháp.'
+    )
   }
 
   // =====================================================
-  // RESET
+  // TẠO MỚI
   // =====================================================
 
   function resetForm() {
@@ -719,8 +1134,14 @@ function App() {
     setToChuyenMon('')
     setGiaoVien('')
 
-    setMonHoc('Công nghệ')
-    setKhoiLop('Lớp 6')
+    setMonHoc(
+      'Công nghệ'
+    )
+
+    setKhoiLop(
+      'Lớp 6'
+    )
+
     setTenBai('')
     setSoTiet(1)
     setYeuCau('')
@@ -735,10 +1156,21 @@ function App() {
     setThietBi('')
     setDanhGia('')
 
-    setKhoiDongData(emptyActivity())
-    setHinhThanhKienThucData(emptyActivity())
-    setLuyenTapData(emptyActivity())
-    setVanDungData(emptyActivity())
+    setKhoiDongData(
+      emptyActivity()
+    )
+
+    setHinhThanhKienThucData(
+      emptyActivity()
+    )
+
+    setLuyenTapData(
+      emptyActivity()
+    )
+
+    setVanDungData(
+      emptyActivity()
+    )
 
     setDaTao(false)
 
@@ -750,7 +1182,11 @@ function App() {
 
   function taoMoi() {
     if (
-      (tenBai || yeuCau || daTao) &&
+      (
+        tenBai ||
+        yeuCau ||
+        daTao
+      ) &&
       !window.confirm(
         'Tạo giáo án mới? Nội dung chưa lưu có thể bị mất.'
       )
@@ -765,21 +1201,33 @@ function App() {
   // WORD
   // =====================================================
 
-  function wordParagraphs(text: string): Paragraph[] {
-    const lines = text ? text.split('\n') : ['']
+  function wordParagraphs(
+    text: string
+  ): Paragraph[] {
+    const lines =
+      text
+        ? text.split('\n')
+        : ['']
 
     return lines.map(
       (line) =>
         new Paragraph({
-          alignment: AlignmentType.JUSTIFIED,
+          alignment:
+            AlignmentType
+              .JUSTIFIED,
+
           spacing: {
             after: 100,
             line: 360,
           },
+
           children: [
             new TextRun({
               text: line,
-              font: 'Times New Roman',
+
+              font:
+                'Times New Roman',
+
               size: 26,
             }),
           ],
@@ -787,38 +1235,53 @@ function App() {
     )
   }
 
-  function heading(text: string) {
+  function heading(
+    text: string
+  ) {
     return new Paragraph({
       spacing: {
         before: 180,
         after: 100,
       },
+
       children: [
         new TextRun({
           text,
           bold: true,
-          font: 'Times New Roman',
+
+          font:
+            'Times New Roman',
+
           size: 26,
         }),
       ],
     })
   }
 
-  function row(label: string, value: string) {
+  function row(
+    label: string,
+    value: string
+  ) {
     return new TableRow({
       children: [
         new TableCell({
           width: {
             size: 1800,
-            type: WidthType.DXA,
+            type:
+              WidthType.DXA,
           },
+
           children: [
             new Paragraph({
               children: [
                 new TextRun({
                   text: label,
+
                   bold: true,
-                  font: 'Times New Roman',
+
+                  font:
+                    'Times New Roman',
+
                   size: 26,
                 }),
               ],
@@ -829,45 +1292,82 @@ function App() {
         new TableCell({
           width: {
             size: 7270,
-            type: WidthType.DXA,
+            type:
+              WidthType.DXA,
           },
-          children: wordParagraphs(value),
+
+          children:
+            wordParagraphs(
+              value
+            ),
         }),
       ],
     })
   }
 
-  function activityTable(data: ActivityData) {
+  function activityTable(
+    data: ActivityData
+  ) {
     return new Table({
       width: {
         size: 9070,
-        type: WidthType.DXA,
+        type:
+          WidthType.DXA,
       },
 
-      columnWidths: [1800, 7270],
+      columnWidths: [
+        1800,
+        7270,
+      ],
 
       rows: [
-        row('Mục tiêu', data.mucTieu),
-        row('Nội dung', data.noiDung),
-        row('Sản phẩm', data.sanPham),
-        row('Tổ chức thực hiện', data.toChuc),
+        row(
+          'Mục tiêu',
+          data.mucTieu
+        ),
+
+        row(
+          'Nội dung',
+          data.noiDung
+        ),
+
+        row(
+          'Sản phẩm',
+          data.sanPham
+        ),
+
+        row(
+          'Tổ chức thực hiện',
+          data.toChuc
+        ),
       ],
     })
   }
 
   async function xuatWord() {
     if (!daTao) {
-      alert('Vui lòng tạo giáo án trước.')
+      alert(
+        'Vui lòng tạo giáo án trước.'
+      )
       return
     }
 
-    const children: (Paragraph | Table)[] = [
+    const children:
+      (
+        | Paragraph
+        | Table
+      )[] = [
       new Paragraph({
         children: [
           new TextRun({
-            text: `TRƯỜNG: ${truong}`,
+            text:
+              `TRƯỜNG: ${truong}`,
+
             bold: true,
-            font: 'Times New Roman',
+
+            font:
+              'Times New Roman',
+
             size: 26,
           }),
         ],
@@ -876,123 +1376,249 @@ function App() {
       new Paragraph({
         children: [
           new TextRun({
-            text: `TỔ CHUYÊN MÔN: ${toChuyenMon}`,
+            text:
+              `TỔ CHUYÊN MÔN: ${toChuyenMon}`,
+
             bold: true,
-            font: 'Times New Roman',
+
+            font:
+              'Times New Roman',
+
             size: 26,
           }),
         ],
       }),
 
       new Paragraph({
-        spacing: { after: 250 },
+        spacing: {
+          after: 250,
+        },
+
         children: [
           new TextRun({
-            text: `GIÁO VIÊN: ${giaoVien}`,
+            text:
+              `GIÁO VIÊN: ${giaoVien}`,
+
             bold: true,
-            font: 'Times New Roman',
+
+            font:
+              'Times New Roman',
+
             size: 26,
           }),
         ],
       }),
 
       new Paragraph({
-        alignment: AlignmentType.CENTER,
+        alignment:
+          AlignmentType.CENTER,
+
         children: [
           new TextRun({
-            text: 'KẾ HOẠCH BÀI DẠY',
+            text:
+              'KẾ HOẠCH BÀI DẠY',
+
             bold: true,
-            font: 'Times New Roman',
+
+            font:
+              'Times New Roman',
+
             size: 28,
           }),
         ],
       }),
 
       new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { after: 200 },
+        alignment:
+          AlignmentType.CENTER,
+
+        spacing: {
+          after: 100,
+        },
+
         children: [
           new TextRun({
             text: tenBai,
+
             bold: true,
-            font: 'Times New Roman',
+
+            font:
+              'Times New Roman',
+
             size: 28,
           }),
         ],
       }),
 
-      heading('I. MỤC TIÊU'),
+      new Paragraph({
+        alignment:
+          AlignmentType.CENTER,
 
-      heading('1. Yêu cầu cần đạt'),
-      ...wordParagraphs(yeuCau),
+        spacing: {
+          after: 200,
+        },
 
-      heading('2. Năng lực'),
-      ...wordParagraphs(nangLuc),
+        children: [
+          new TextRun({
+            text:
+              `Môn: ${monHoc} - ${khoiLop} - ${soTiet} tiết`,
 
-      heading('3. Phẩm chất'),
-      ...wordParagraphs(phamChat),
+            font:
+              'Times New Roman',
 
-      heading('II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU'),
-      ...wordParagraphs(thietBi),
+            size: 26,
+          }),
+        ],
+      }),
 
-      heading('III. TIẾN TRÌNH DẠY HỌC'),
+      heading(
+        'I. MỤC TIÊU'
+      ),
 
-      heading('1. Hoạt động 1: Khởi động'),
-      activityTable(khoiDongData),
+      heading(
+        '1. Yêu cầu cần đạt'
+      ),
 
-      heading('2. Hoạt động 2: Hình thành kiến thức mới'),
-      activityTable(hinhThanhKienThucData),
+      ...wordParagraphs(
+        yeuCau
+      ),
 
-      heading('3. Hoạt động 3: Luyện tập'),
-      activityTable(luyenTapData),
+      heading(
+        '2. Năng lực'
+      ),
 
-      heading('4. Hoạt động 4: Vận dụng'),
-      activityTable(vanDungData),
+      ...wordParagraphs(
+        nangLuc
+      ),
 
-      heading('IV. KIỂM TRA, ĐÁNH GIÁ'),
-      ...wordParagraphs(danhGia),
+      heading(
+        '3. Phẩm chất'
+      ),
+
+      ...wordParagraphs(
+        phamChat
+      ),
+
+      heading(
+        'II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU'
+      ),
+
+      ...wordParagraphs(
+        thietBi
+      ),
+
+      heading(
+        'III. TIẾN TRÌNH DẠY HỌC'
+      ),
+
+      heading(
+        '1. Hoạt động 1: Khởi động'
+      ),
+
+      activityTable(
+        khoiDongData
+      ),
+
+      heading(
+        '2. Hoạt động 2: Hình thành kiến thức mới'
+      ),
+
+      activityTable(
+        hinhThanhKienThucData
+      ),
+
+      heading(
+        '3. Hoạt động 3: Luyện tập'
+      ),
+
+      activityTable(
+        luyenTapData
+      ),
+
+      heading(
+        '4. Hoạt động 4: Vận dụng'
+      ),
+
+      activityTable(
+        vanDungData
+      ),
+
+      heading(
+        'IV. KIỂM TRA, ĐÁNH GIÁ'
+      ),
+
+      ...wordParagraphs(
+        danhGia
+      ),
     ]
 
-    const doc = new Document({
-      sections: [
-        {
-          properties: {
-            page: {
-              margin: {
-                top: 1134,
-                right: 1134,
-                bottom: 1134,
-                left: 1701,
+    const doc =
+      new Document({
+        sections: [
+          {
+            properties: {
+              page: {
+                margin: {
+                  top: 1134,
+                  right: 1134,
+                  bottom: 1134,
+                  left: 1701,
+                },
               },
             },
+
+            children,
           },
-          children,
-        },
-      ],
-    })
+        ],
+      })
 
-    const blob = await Packer.toBlob(doc)
-    const url = URL.createObjectURL(blob)
+    const blob =
+      await Packer.toBlob(
+        doc
+      )
 
-    const link = document.createElement('a')
+    const url =
+      URL.createObjectURL(
+        blob
+      )
+
+    const link =
+      document.createElement(
+        'a'
+      )
 
     const safeName =
       tenBai
-        .replace(/[<>:"/\\|?*]/g, '')
-        .replace(/\s+/g, '_') || 'Giao_an'
+        .replace(
+          /[<>:"/\\|?*]/g,
+          ''
+        )
+        .replace(
+          /\s+/g,
+          '_'
+        ) ||
+      'Giao_an'
 
     link.href = url
-    link.download = `Giao_an_${safeName}.docx`
 
-    document.body.appendChild(link)
+    link.download =
+      `Giao_an_${safeName}.docx`
+
+    document.body
+      .appendChild(link)
+
     link.click()
-    document.body.removeChild(link)
 
-    URL.revokeObjectURL(url)
+    document.body
+      .removeChild(link)
+
+    URL.revokeObjectURL(
+      url
+    )
   }
 
   // =====================================================
-  // MÀN HÌNH KHỞI ĐỘNG
+  // LOADING
   // =====================================================
 
   if (dangKhoiDong) {
@@ -1004,184 +1630,313 @@ function App() {
   }
 
   // =====================================================
-  // MÀN HÌNH ĐĂNG NHẬP
+  // LOGIN
   // =====================================================
 
   if (!session) {
     return (
       <div className="app">
+
         <header className="header">
+
           <h1>SOẠN GIẢNG</h1>
+
           <p>
             Ứng dụng hỗ trợ giáo viên xây dựng kế hoạch bài dạy
           </p>
+
         </header>
 
         <main className="auth-container">
-          <section className="auth-card">
-            <div className="auth-icon">☁️</div>
 
-            <h2>Đăng nhập</h2>
+          <section className="auth-card">
+
+            <div className="auth-icon">
+              ☁️
+            </div>
+
+            <h2>
+              Đăng nhập
+            </h2>
 
             <p className="auth-description">
               Đăng nhập để lưu và đồng bộ giáo án trên nhiều thiết bị.
             </p>
 
             <div className="form-group">
-              <label>Email</label>
+
+              <label>
+                Email
+              </label>
 
               <input
                 type="email"
+
                 value={email}
+
                 onChange={(e) =>
-                  setEmail(e.target.value)
+                  setEmail(
+                    e.target.value
+                  )
                 }
+
                 placeholder="email@example.com"
               />
+
             </div>
 
             <div className="form-group">
-              <label>Mật khẩu</label>
+
+              <label>
+                Mật khẩu
+              </label>
 
               <input
                 type="password"
+
                 value={matKhau}
+
                 onChange={(e) =>
-                  setMatKhau(e.target.value)
+                  setMatKhau(
+                    e.target.value
+                  )
                 }
+
                 placeholder="Nhập mật khẩu"
               />
+
             </div>
 
             <button
               className="login-button"
-              onClick={dangNhap}
-              disabled={dangXuLyAuth}
+
+              onClick={
+                dangNhap
+              }
+
+              disabled={
+                dangXuLyAuth
+              }
             >
               ĐĂNG NHẬP
             </button>
 
             <button
               className="register-button"
-              onClick={dangKy}
-              disabled={dangXuLyAuth}
+
+              onClick={
+                dangKy
+              }
+
+              disabled={
+                dangXuLyAuth
+              }
             >
               ĐĂNG KÝ TÀI KHOẢN
             </button>
+
           </section>
+
         </main>
+
       </div>
     )
   }
 
   // =====================================================
-  // APP CHÍNH
+  // APP
   // =====================================================
 
   return (
     <div className="app">
+
       <header className="header app-header">
+
         <div>
-          <h1>SOẠN GIẢNG</h1>
+
+          <h1>
+            SOẠN GIẢNG
+          </h1>
+
           <p>
             Ứng dụng hỗ trợ giáo viên xây dựng kế hoạch bài dạy
           </p>
+
         </div>
 
         <div className="account-box">
-          <span>☁️ {session.user.email}</span>
 
-          <button onClick={dangXuat}>
+          <span>
+            ☁️ {session.user.email}
+          </span>
+
+          <button
+            onClick={
+              dangXuat
+            }
+          >
             Đăng xuất
           </button>
+
         </div>
+
       </header>
 
       <main className="container">
+
         <div className="cloud-status">
-          ☁️ <strong>Supabase đã kết nối</strong>
+
+          ☁️{' '}
+
+          <strong>
+            Supabase đã kết nối
+          </strong>
+
+          {' • '}
+
+          Gemini AI sẵn sàng
+
         </div>
 
+        {/* ================================================= */}
+        {/* THƯ VIỆN */}
+        {/* ================================================= */}
+
         <section className="library-card">
+
           <div className="library-header">
+
             <div>
-              <h2>☁️ Thư viện giáo án</h2>
+
+              <h2>
+                ☁️ Thư viện giáo án
+              </h2>
 
               <p>
                 {dangTaiThuVien
                   ? 'Đang tải...'
                   : `${danhSachGiaoAn.length} giáo án trên mây`}
               </p>
+
             </div>
 
             <div className="library-top-actions">
+
               <button
                 className="refresh-button"
-                onClick={taiThuVien}
+
+                onClick={
+                  taiThuVien
+                }
               >
                 ↻ LÀM MỚI
               </button>
 
               <button
                 className="new-button"
-                onClick={taoMoi}
+
+                onClick={
+                  taoMoi
+                }
               >
                 ＋ TẠO MỚI
               </button>
+
             </div>
+
           </div>
 
-          {danhSachGiaoAn.length === 0 ? (
+          {danhSachGiaoAn.length ===
+          0 ? (
+
             <div className="empty-library">
               Chưa có giáo án nào trên tài khoản này.
             </div>
+
           ) : (
+
             <div className="lesson-list">
-              {danhSachGiaoAn.map((item) => (
-                <div
-                  className="saved-lesson"
-                  key={item.id}
-                >
-                  <div className="saved-content">
-                    <h3>{item.tenBai}</h3>
 
-                    <p>
-                      {item.monHoc} • {item.khoiLop} •{' '}
-                      {item.soTiet} tiết
-                    </p>
+              {danhSachGiaoAn.map(
+                (item) => (
 
-                    <small>
-                      Cập nhật:{' '}
-                      {new Date(
-                        item.updatedAt
-                      ).toLocaleString('vi-VN')}
-                    </small>
+                  <div
+                    className="saved-lesson"
+
+                    key={
+                      item.id
+                    }
+                  >
+
+                    <div className="saved-content">
+
+                      <h3>
+                        {item.tenBai}
+                      </h3>
+
+                      <p>
+                        {item.monHoc}
+                        {' • '}
+                        {item.khoiLop}
+                        {' • '}
+                        {item.soTiet}
+                        {' tiết'}
+                      </p>
+
+                      <small>
+                        Cập nhật:{' '}
+                        {new Date(
+                          item.updatedAt
+                        ).toLocaleString(
+                          'vi-VN'
+                        )}
+                      </small>
+
+                    </div>
+
+                    <div className="saved-actions">
+
+                      <button
+                        className="open-saved-button"
+
+                        onClick={() =>
+                          napDuLieu(
+                            item
+                          )
+                        }
+                      >
+                        MỞ
+                      </button>
+
+                      <button
+                        className="delete-saved-button"
+
+                        onClick={() =>
+                          xoaGiaoAn(
+                            item.id
+                          )
+                        }
+                      >
+                        XÓA
+                      </button>
+
+                    </div>
+
                   </div>
+                )
+              )}
 
-                  <div className="saved-actions">
-                    <button
-                      className="open-saved-button"
-                      onClick={() => napDuLieu(item)}
-                    >
-                      MỞ
-                    </button>
-
-                    <button
-                      className="delete-saved-button"
-                      onClick={() =>
-                        xoaGiaoAn(item.id)
-                      }
-                    >
-                      XÓA
-                    </button>
-                  </div>
-                </div>
-              ))}
             </div>
           )}
+
         </section>
 
+        {/* ================================================= */}
+        {/* FORM */}
+        {/* ================================================= */}
+
         <section className="card">
+
           <h2>
             {currentId
               ? 'Chỉnh sửa giáo án'
@@ -1193,35 +1948,71 @@ function App() {
           </h3>
 
           <div className="identity-grid">
+
             <div className="form-group">
-              <label>Trường</label>
+
+              <label>
+                Trường
+              </label>
+
               <input
                 value={truong}
+
                 onChange={(e) =>
-                  setTruong(e.target.value)
+                  setTruong(
+                    e.target.value
+                  )
                 }
+
+                placeholder="Tên trường"
               />
+
             </div>
 
             <div className="form-group">
-              <label>Tổ chuyên môn</label>
+
+              <label>
+                Tổ chuyên môn
+              </label>
+
               <input
-                value={toChuyenMon}
-                onChange={(e) =>
-                  setToChuyenMon(e.target.value)
+                value={
+                  toChuyenMon
                 }
+
+                onChange={(e) =>
+                  setToChuyenMon(
+                    e.target.value
+                  )
+                }
+
+                placeholder="Tổ chuyên môn"
               />
+
             </div>
 
             <div className="form-group">
-              <label>Giáo viên</label>
+
+              <label>
+                Giáo viên
+              </label>
+
               <input
-                value={giaoVien}
-                onChange={(e) =>
-                  setGiaoVien(e.target.value)
+                value={
+                  giaoVien
                 }
+
+                onChange={(e) =>
+                  setGiaoVien(
+                    e.target.value
+                  )
+                }
+
+                placeholder="Họ tên giáo viên"
               />
+
             </div>
+
           </div>
 
           <h3 className="form-section-title">
@@ -1229,203 +2020,364 @@ function App() {
           </h3>
 
           <div className="form-group">
-            <label>Môn học</label>
+
+            <label>
+              Môn học
+            </label>
 
             <select
               value={monHoc}
+
               onChange={(e) =>
-                setMonHoc(e.target.value)
+                setMonHoc(
+                  e.target.value
+                )
               }
             >
-              <option>Công nghệ</option>
-              <option>Tin học</option>
+
+              <option>
+                Công nghệ
+              </option>
+
+              <option>
+                Tin học
+              </option>
+
             </select>
+
           </div>
 
           <div className="form-group">
-            <label>Khối lớp</label>
+
+            <label>
+              Khối lớp
+            </label>
 
             <select
-              value={khoiLop}
+              value={
+                khoiLop
+              }
+
               onChange={(e) =>
-                setKhoiLop(e.target.value)
+                setKhoiLop(
+                  e.target.value
+                )
               }
             >
+
               <option>Lớp 6</option>
               <option>Lớp 7</option>
               <option>Lớp 8</option>
               <option>Lớp 9</option>
+
             </select>
+
           </div>
 
           <div className="form-group">
-            <label>Tên bài học</label>
+
+            <label>
+              Tên bài học
+            </label>
 
             <input
-              value={tenBai}
-              onChange={(e) =>
-                setTenBai(e.target.value)
+              value={
+                tenBai
               }
+
+              onChange={(e) =>
+                setTenBai(
+                  e.target.value
+                )
+              }
+
+              placeholder="Ví dụ: Bài 2. Hình chiếu vuông góc"
             />
+
           </div>
 
           <div className="form-group">
-            <label>Số tiết</label>
+
+            <label>
+              Số tiết
+            </label>
 
             <input
               type="number"
+
               min="1"
-              value={soTiet}
+
+              value={
+                soTiet
+              }
+
               onChange={(e) =>
                 setSoTiet(
-                  Number(e.target.value)
+                  Number(
+                    e.target.value
+                  )
                 )
               }
             />
+
           </div>
 
           <div className="form-group">
-            <label>Yêu cầu cần đạt</label>
+
+            <label>
+              Yêu cầu cần đạt
+            </label>
 
             <textarea
-              rows={6}
-              value={yeuCau}
-              onChange={(e) =>
-                setYeuCau(e.target.value)
+              rows={7}
+
+              value={
+                yeuCau
               }
+
+              onChange={(e) =>
+                setYeuCau(
+                  e.target.value
+                )
+              }
+
+              placeholder="Nhập yêu cầu cần đạt..."
             />
+
           </div>
 
           <div className="options">
+
             <label>
+
               <input
                 type="checkbox"
-                checked={nangLucSo}
+
+                checked={
+                  nangLucSo
+                }
+
                 onChange={(e) =>
-                  setNangLucSo(e.target.checked)
+                  setNangLucSo(
+                    e.target.checked
+                  )
                 }
               />
+
               Tích hợp năng lực số
+
             </label>
 
             <label>
+
               <input
                 type="checkbox"
-                checked={giaoDucAI}
+
+                checked={
+                  giaoDucAI
+                }
+
                 onChange={(e) =>
-                  setGiaoDucAI(e.target.checked)
+                  setGiaoDucAI(
+                    e.target.checked
+                  )
                 }
               />
+
               Tích hợp giáo dục AI
+
             </label>
 
             <label>
+
               <input
                 type="checkbox"
-                checked={hoatDongNhom}
+
+                checked={
+                  hoatDongNhom
+                }
+
                 onChange={(e) =>
-                  setHoatDongNhom(e.target.checked)
+                  setHoatDongNhom(
+                    e.target.checked
+                  )
                 }
               />
+
               Hoạt động nhóm
+
             </label>
 
             <label>
+
               <input
                 type="checkbox"
-                checked={phieuHocTap}
+
+                checked={
+                  phieuHocTap
+                }
+
                 onChange={(e) =>
-                  setPhieuHocTap(e.target.checked)
+                  setPhieuHocTap(
+                    e.target.checked
+                  )
                 }
               />
+
               Phiếu học tập
+
             </label>
+
           </div>
 
           <div className="draft-actions">
+
             <button
               className="draft-save-button"
-              onClick={luuBanNhap}
+
+              onClick={
+                luuBanNhap
+              }
             >
               💾 LƯU NHÁP TRÊN MÁY
             </button>
 
             <button
               className="draft-open-button"
-              onClick={moBanNhap}
-              disabled={!coBanNhap}
+
+              onClick={
+                moBanNhap
+              }
+
+              disabled={
+                !coBanNhap
+              }
             >
               📂 MỞ NHÁP
             </button>
+
           </div>
 
           <div className="main-actions">
+
             <button
               className="create-button"
-              onClick={taoGiaoAn}
+
+              onClick={
+                taoGiaoAnBangAI
+              }
+
+              disabled={
+                dangTaoAI
+              }
             >
-              TẠO GIÁO ÁN
+              {dangTaoAI
+                ? '✨ GEMINI ĐANG SOẠN GIÁO ÁN...'
+                : '✨ TẠO GIÁO ÁN BẰNG AI'}
             </button>
 
             <button
               className="save-library-button"
-              onClick={luuLenMay}
+
+              onClick={
+                luuLenMay
+              }
             >
               {currentId
                 ? '☁️ CẬP NHẬT TRÊN MÂY'
                 : '☁️ LƯU LÊN MÂY'}
             </button>
+
           </div>
 
           {coBanNhap && (
+
             <button
               className="remove-draft-button"
-              onClick={xoaBanNhap}
+
+              onClick={
+                xoaBanNhap
+              }
             >
               Xóa bản nháp trên máy
             </button>
+
           )}
+
         </section>
 
+        {/* ================================================= */}
+        {/* GIÁO ÁN */}
+        {/* ================================================= */}
+
         {daTao && (
+
           <section
             className="lesson-card"
             id="giao-an"
           >
+
             <div className="lesson-title">
-              <h2>KẾ HOẠCH BÀI DẠY</h2>
-              <h3>{tenBai}</h3>
+
+              <h2>
+                KẾ HOẠCH BÀI DẠY
+              </h2>
+
+              <h3>
+                {tenBai}
+              </h3>
+
             </div>
 
-            <h3>I. MỤC TIÊU</h3>
+            <h3>
+              I. MỤC TIÊU
+            </h3>
 
-            <h4>1. Yêu cầu cần đạt</h4>
+            <h4>
+              1. Yêu cầu cần đạt
+            </h4>
+
+            <textarea
+              className="lesson-editor"
+              rows={7}
+              value={yeuCau}
+
+              onChange={(e) =>
+                setYeuCau(
+                  e.target.value
+                )
+              }
+            />
+
+            <h4>
+              2. Năng lực
+            </h4>
+
             <textarea
               className="lesson-editor"
               rows={6}
-              value={yeuCau}
+              value={nangLuc}
+
               onChange={(e) =>
-                setYeuCau(e.target.value)
+                setNangLuc(
+                  e.target.value
+                )
               }
             />
 
-            <h4>2. Năng lực</h4>
+            <h4>
+              3. Phẩm chất
+            </h4>
+
             <textarea
               className="lesson-editor"
               rows={5}
-              value={nangLuc}
-              onChange={(e) =>
-                setNangLuc(e.target.value)
-              }
-            />
-
-            <h4>3. Phẩm chất</h4>
-            <textarea
-              className="lesson-editor"
-              rows={4}
               value={phamChat}
+
               onChange={(e) =>
-                setPhamChat(e.target.value)
+                setPhamChat(
+                  e.target.value
+                )
               }
             />
 
@@ -1437,73 +2389,121 @@ function App() {
               className="lesson-editor"
               rows={5}
               value={thietBi}
+
               onChange={(e) =>
-                setThietBi(e.target.value)
+                setThietBi(
+                  e.target.value
+                )
               }
             />
 
-            <h3>III. TIẾN TRÌNH DẠY HỌC</h3>
+            <h3>
+              III. TIẾN TRÌNH DẠY HỌC
+            </h3>
 
             <ActivityEditor
               title="1. Hoạt động 1: Khởi động"
-              data={khoiDongData}
-              onChange={setKhoiDongData}
+
+              data={
+                khoiDongData
+              }
+
+              onChange={
+                setKhoiDongData
+              }
             />
 
             <ActivityEditor
               title="2. Hoạt động 2: Hình thành kiến thức mới"
-              data={hinhThanhKienThucData}
-              onChange={setHinhThanhKienThucData}
+
+              data={
+                hinhThanhKienThucData
+              }
+
+              onChange={
+                setHinhThanhKienThucData
+              }
             />
 
             <ActivityEditor
               title="3. Hoạt động 3: Luyện tập"
-              data={luyenTapData}
-              onChange={setLuyenTapData}
+
+              data={
+                luyenTapData
+              }
+
+              onChange={
+                setLuyenTapData
+              }
             />
 
             <ActivityEditor
               title="4. Hoạt động 4: Vận dụng"
-              data={vanDungData}
-              onChange={setVanDungData}
+
+              data={
+                vanDungData
+              }
+
+              onChange={
+                setVanDungData
+              }
             />
 
-            <h3>IV. KIỂM TRA, ĐÁNH GIÁ</h3>
+            <h3>
+              IV. KIỂM TRA, ĐÁNH GIÁ
+            </h3>
 
             <textarea
               className="lesson-editor"
-              rows={5}
+              rows={6}
               value={danhGia}
+
               onChange={(e) =>
-                setDanhGia(e.target.value)
+                setDanhGia(
+                  e.target.value
+                )
               }
             />
 
             <div className="lesson-actions">
+
               <button
                 className="save-library-button"
-                onClick={luuLenMay}
+
+                onClick={
+                  luuLenMay
+                }
               >
                 ☁️ LƯU / CẬP NHẬT
               </button>
 
               <button
                 className="word-button"
-                onClick={xuatWord}
+
+                onClick={
+                  xuatWord
+                }
               >
                 📄 XUẤT WORD
               </button>
 
               <button
                 className="new-outline-button"
-                onClick={taoMoi}
+
+                onClick={
+                  taoMoi
+                }
               >
                 ＋ GIÁO ÁN MỚI
               </button>
+
             </div>
+
           </section>
         )}
+
       </main>
+
     </div>
   )
 }
